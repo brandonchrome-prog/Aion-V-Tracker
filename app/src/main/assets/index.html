@@ -28,6 +28,7 @@ dialog[open]{animation:appear .2s ease-out}
 
 <main><header><span>Aion V Intelligence</span><button id="settings">Settings</button></header>
 <section class="hero"><div class="range-top"><span class="range-caption">Estimated range</span><div id="reading" class="battery-reading" hidden></div></div><div id="rangeValue" class="range-main">— km</div><div class="range-bar" role="progressbar" aria-label="Last recorded battery percentage" aria-valuemin="0" aria-valuemax="100" id="socBar"><div id="barFill"></div></div><div class="range-metrics"><div><strong id="reserveRange">— km</strong><small id="reserveLabel">To reserve</small></div><div><strong id="fullRange">— km</strong><small>Full-charge equivalent</small></div></div><h1 id="headline"></h1><p id="explanation"></p><button class="primary" id="battery">Update battery %</button></section>
+<button class="wide" id="probe">Android Auto test</button>
 <section><h2>Learn your range</h2><div class="metrics"><div><strong id="learnedEfficiency">—</strong><small>Effective kWh / 100 km*</small></div><div><strong id="sampleCount">0</strong><small>Recent observations</small></div></div><p class="muted" id="modelStatus"></p><button class="wide primary" id="observe">Record battery use</button><button class="wide" id="observationHistory">Range observations</button><small>*Based on configured battery capacity; includes parked use if recorded.</small></section>
 <section><h2>Plan a drive</h2><label>Planned distance (km)<input id="plannedDistance" type="number" inputmode="decimal" min="0" max="2000" value="50"></label><p id="forecast" role="status"></p></section>
 <section><h2>This week</h2><div class="metrics"><div><strong id="km"></strong><small>Distance logged</small></div><div><strong id="added"></strong><small>Energy added</small></div></div><p class="muted" id="weekDetail"></p></section>
@@ -332,6 +333,7 @@ function parseBackup(text) {
 function totals(d) {
     return d.drives.length+' trips, '+d.charges.length+' charges, '+d.observations.length+' range observations';
 }
+el('probe').onclick = () => CarProbe.open();
 el('exportData').onclick = () => {
     open('Export all data','<p>'+totals(state)+', battery reading and settings.</p><p>This JSON file is unencrypted. Save it in a private folder on your phone.</p>',()=>{
         TrackerFiles.save(backupJSON(state));

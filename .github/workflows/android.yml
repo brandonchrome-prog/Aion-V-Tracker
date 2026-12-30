@@ -27,33 +27,33 @@ jobs:
           packages: 'platforms;android-35 build-tools;35.0.0'
       - run: node tests/backup.cjs
       - name: Compile release
-        if: github.event_name != 'push' || github.ref != 'refs/heads/stage-1-data-protection'
-        run: gradle --no-daemon lintRelease assembleRelease
-      - name: Build isolated Stage 1 preview with a disposable signing key
-        if: github.event_name == 'push' && github.ref == 'refs/heads/stage-1-data-protection'
+        if: github.event_name != 'push' || github.ref != 'refs/heads/stage-2-android-auto'
+        run: gradle --no-daemon testReleaseUnitTest lintRelease assembleRelease
+      - name: Build isolated Stage 2 preview with a disposable signing key
+        if: github.event_name == 'push' && github.ref == 'refs/heads/stage-2-android-auto'
         run: |
           set -euo pipefail
-          gradle --no-daemon -PstageOnePreview lintRelease assembleRelease
+          gradle --no-daemon -PstageTwoPreview testReleaseUnitTest lintRelease assembleRelease
           umask 077
           dir=$(mktemp -d)
           trap 'rm -rf "$dir"' EXIT
           export PREVIEW_PASSWORD=$(openssl rand -hex 32)
           keytool -genkeypair -keystore "$dir/test.p12" -storetype PKCS12 -alias preview \
             -storepass:env PREVIEW_PASSWORD -keyalg RSA -keysize 3072 -validity 3650 \
-            -dname "CN=Aion V Stage 1 Preview"
+            -dname "CN=Aion V Stage 2 Preview"
           tools="$ANDROID_HOME/build-tools/35.0.0"
-          apk=Aion-V-Tracker-2.1-preview.apk
+          apk=Aion-V-Tracker-2.2-preview.apk
           "$tools/apksigner" sign --ks "$dir/test.p12" --ks-pass env:PREVIEW_PASSWORD \
             --out "$apk" app/build/outputs/apk/release/app-release-unsigned.apk
           "$tools/apksigner" verify --verbose --print-certs "$apk"
           "$tools/aapt" dump badging "$apk" > "$dir/info"
-          grep "^package: name='com.aionv.tracker.preview1'" "$dir/info"
+          grep "^package: name='com.aionv.tracker.preview2'" "$dir/info"
           sha256sum "$apk"
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push' && github.ref == 'refs/heads/stage-1-data-protection'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/stage-2-android-auto'
         with:
-          name: Aion-V-Tracker-2.1-preview
-          path: Aion-V-Tracker-2.1-preview.apk
+          name: Aion-V-Tracker-2.2-preview
+          path: Aion-V-Tracker-2.2-preview.apk
           if-no-files-found: error
       - name: Sign only on manual dispatch
         if: github.event_name == 'workflow_dispatch'
@@ -71,13 +71,13 @@ jobs:
           unset SIGNING_STORE
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           "$signer" sign --ks "$store" --ks-key-alias aionv --ks-pass env:SIGNING_PASSWORD \
-            --key-pass env:SIGNING_PASSWORD --out Aion-V-Tracker-2.1.apk \
+            --key-pass env:SIGNING_PASSWORD --out Aion-V-Tracker-2.2.apk \
             app/build/outputs/apk/release/app-release-unsigned.apk
           unset SIGNING_PASSWORD
-          "$signer" verify --verbose --print-certs Aion-V-Tracker-2.1.apk
+          "$signer" verify --verbose --print-certs Aion-V-Tracker-2.2.apk
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:
-          name: Aion-V-Tracker-2.1
-          path: Aion-V-Tracker-2.1.apk
+          name: Aion-V-Tracker-2.2
+          path: Aion-V-Tracker-2.2.apk
           if-no-files-found: error
