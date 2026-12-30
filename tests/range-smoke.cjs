@@ -1,0 +1,35 @@
+const {readFileSync}=require('node:fs');
+const assert=require('node:assert/strict');
+const html=readFileSync('app/src/main/assets/index.html','utf8');
+const script=html.split('<script>')[1].split('</script>')[0];
+function run(prior){
+ const elements=new Map();
+ const box=id=>{if(!elements.has(id))elements.set(id,{value:id==='plannedDistance'?'50':'',textContent:'',style:{},setAttribute(){},addEventListener(){},close(){},showModal(){}});return elements.get(id)};
+ let saved=JSON.stringify(prior);
+ const document={getElementById:box};
+ const localStorage={getItem:()=>saved,setItem:(_,value)=>{saved=value}};
+ const api=new Function('document','localStorage',script+'\nreturn {state,rangeModel,renderRange,forecast,afterLog,newBattery,commit,dateKey};')(document,localStorage);
+ return {api,box};
+}
+const a=run({});
+assert.equal(a.box('fullRange').textContent,'500 km');
+const settings={capacity:75,efficiency:15};
+const model=a.api.rangeModel;
+assert.equal(model([],settings).full,500);
+assert.ok(Math.abs(model([{km:352,start:100,end:30,date:'2026-12-24'}],settings).full-502.857142857)<1e-6);
+assert.equal(model([{km:200,start:80,end:40,date:'2026-12-24'},{km:0,start:70,end:60,date:'2026-12-25'}],settings).full,400);
+assert.equal(model([{km:30,start:80,end:78,date:'2026-12-24'}],settings).full,500);
+const b=run({drives:[{km:25,date:'2026-12-01'}],charges:[{date:'2026-12-01',energy:10,cost:500}],settings:{efficiency:18},battery:{percent:60,date:'2026-12-01'}});
+assert.equal(b.api.state.drives.length,1);
+assert.equal(b.api.state.charges.length,1);
+assert.equal(b.api.state.settings.efficiency,18);
+assert.ok(b.box('forecast').textContent.includes('Update'));
+const c=run({observations:[{date:'2026-12-24',start:100,end:30,km:352}]});
+c.api.state.battery=c.api.newBattery(67,c.api.dateKey());
+c.api.renderRange();
+assert.equal(c.box('rangeValue').textContent,'337 km');
+assert.equal(c.box('reserveRange').textContent,'236 km');
+assert.ok(c.box('forecast').textContent.includes('57.1%'));
+assert.ok(c.api.afterLog(c.api.state.battery,c.api.dateKey()).stale);
+assert.ok(html.includes('Legacy · Charging planner')&&html.includes('id="plan"'));
+console.log('Range dashboard smoke tests passed.');
