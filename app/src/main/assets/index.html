@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Aion V Intelligence</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <style>
 :root{color-scheme:light;font:17px system-ui;color:#17352a;background:#f6f5ee}*{box-sizing:border-box}body{margin:0}main{max-width:530px;margin:auto;padding:28px 20px 48px}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;font-weight:750}h1{font-size:2rem;line-height:1.1;margin:0 0 12px}h2{font-size:1.35rem}p{line-height:1.5}small,.muted{color:#4c655a}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:14px;background:#e2ece4;color:#17352a;padding:13px;min-height:48px;font-weight:650}button.primary{background:#19583e;color:white}button.wide{width:100%;margin-top:9px;text-align:left}section,.card{background:white;border-radius:22px;padding:20px;margin:13px 0}.hero{background:#dceee1}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}.metrics strong{display:block;font-size:1.45rem}.actions{display:flex;gap:10px;flex-wrap:wrap}.actions>*{flex:1}dialog{width:min(94%,510px);max-height:92dvh;overflow:auto;border:0;border-radius:22px;padding:22px;color:inherit}dialog::backdrop{background:#172c24aa}label{display:block;margin:13px 0}input,select{display:block;width:100%;padding:10px;border:1px solid #8ba499;border-radius:10px;margin-top:5px;background:white;color:inherit}input[type=checkbox]{width:22px;display:inline-block;margin-right:8px}summary{cursor:pointer;padding:8px 0}.row{border-bottom:1px solid #dce6de;padding:9px 0}.list{max-height:36dvh;overflow:auto}.notice{min-height:1.4em}.error{color:#922e26}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #08745f;outline-offset:2px}
 
@@ -30,7 +31,7 @@ dialog[open]{animation:appear .2s ease-out}
 <section><h2>Learn your range</h2><div class="metrics"><div><strong id="learnedEfficiency">—</strong><small>Effective kWh / 100 km*</small></div><div><strong id="sampleCount">0</strong><small>Recent observations</small></div></div><p class="muted" id="modelStatus"></p><button class="wide primary" id="observe">Record battery use</button><button class="wide" id="observationHistory">Range observations</button><small>*Based on configured battery capacity; includes parked use if recorded.</small></section>
 <section><h2>Plan a drive</h2><label>Planned distance (km)<input id="plannedDistance" type="number" inputmode="decimal" min="0" max="2000" value="50"></label><p id="forecast" role="status"></p></section>
 <section><h2>This week</h2><div class="metrics"><div><strong id="km"></strong><small>Distance logged</small></div><div><strong id="added"></strong><small>Energy added</small></div></div><p class="muted" id="weekDetail"></p></section>
-<button class="wide" id="charge">Log a charge</button><button class="wide" id="drive">Log a drive</button><button class="wide" id="import">Import trips from Google Maps</button><button class="wide" id="history">View trip and charge history</button><details class="legacy-tools"><summary>Legacy · Charging planner</summary><p class="muted">Home charging, public charging and solar comparisons from the original planner.</p><button class="wide" id="plan">Compare charging options</button></details>
+<button class="wide" id="charge">Log a charge</button><button class="wide" id="drive">Log a drive</button><button class="wide" id="import">Import trips from Google Maps</button><button class="wide" id="history">View trip and charge history</button><button class="wide" id="exportData">Export JSON backup</button><button class="wide" id="restoreData">Restore data</button><details class="legacy-tools"><summary>Legacy · Charging planner</summary><p class="muted">Home charging, public charging and solar comparisons from the original planner.</p><button class="wide" id="plan">Compare charging options</button></details>
 <p id="notice" class="notice" role="status"></p></main>
 <dialog id="dialog"><form id="form"><h2 id="title"></h2><div id="fields"></div><p id="error" class="error" role="alert"></p><div class="actions"><button type="button" id="close">Close</button><button class="primary" id="save">Save</button></div></form></dialog>
 <script>
@@ -50,7 +51,7 @@ try { state = JSON.parse(localStorage.getItem(key)) || {}; } catch { state = {};
 state = {drives:[], charges:[], battery:null, observations:[], ...state, settings:{...defaults,...state.settings}};
 if (!Array.isArray(state.observations)) state.observations=[];
 function rangeModel(samples,settings){
- const valid=samples.filter(x=>Number.isFinite(x.km)&&x.km>=0&&Number.isFinite(x.start)&&Number.isFinite(x.end)&&x.start<=100&&x.end>=0&&x.start-x.end>=5).map((x,i)=>({...x,i})).sort((a,b)=>b.date.localeCompare(a.date)||b.i-a.i).slice(0,12);
+ const valid=samples.filter(x=>!x.estimated && (!x.source || x.source==="confirmed") && Number.isFinite(x.km)&&x.km>=0&&Number.isFinite(x.start)&&Number.isFinite(x.end)&&x.start<=100&&x.end>=0&&x.start-x.end>=5).map((x,i)=>({...x,i})).sort((a,b)=>b.date.localeCompare(a.date)||b.i-a.i).slice(0,12);
  const pct=valid.reduce((sum,x)=>sum+x.start-x.end,0),km=valid.reduce((sum,x)=>sum+x.km,0);
  const baseline=100*settings.capacity/settings.efficiency,prior=Math.max(0,50-pct);
  const full=pct?100*(km+baseline*prior/100)/(pct+prior):baseline;
@@ -63,24 +64,24 @@ function forecast(){
  if(!b||batteryStale()){el('forecast').textContent='Update your battery reading for a current trip forecast.';return;}
  if(el('plannedDistance').value===''||!Number.isFinite(d)||d<0||d>2000||m.full<=0){el('forecast').textContent='Enter a valid planned distance; a positive range estimate is required.';return;}
  const end=b.percent-100*d/m.full;
- el('forecast').textContent='Estimated arrival battery: '+fmt(Math.max(0,end))+'%. '+(end<0?'Estimated distance exceeds available range.':end<state.settings.reserve?'Below preferred reserve.':'Within preferred reserve.');
+ el('forecast').textContent='Estimated arrival battery: '+fmt(Math.max(0,end))+'% (calculated '+new Date().toLocaleTimeString('en-JM',{timeZone:'America/Jamaica'})+'). '+(end<0?'Estimated distance exceeds available range.':end<state.settings.reserve?'Below preferred reserve.':'Within preferred reserve.');
 }
 el('plannedDistance').addEventListener('input',forecast);
 function renderRange(){
  const m=currentModel(),b=state.battery,stale=batteryStale();
  el('reading').hidden=!b;el('reading').textContent=b?fmt(b.percent)+'%':'';
- el('barFill').style.width=b?b.percent+'%':'0%';el('socBar').setAttribute('aria-valuenow',String(b?.percent??0));
+ el('barFill').style.width=b?b.percent+'%':'0%';el('socBar').hidden=!b;if(b)el('socBar').setAttribute('aria-valuenow',String(b.percent));
  el('rangeValue').textContent=b?Math.round(m.full*b.percent/100)+' km':'— km';
  el('reserveRange').textContent=b?Math.round(m.full*Math.max(0,b.percent-state.settings.reserve)/100)+' km':'— km';
  el('reserveLabel').textContent='To '+state.settings.reserve+'% reserve';el('fullRange').textContent=Math.round(m.full)+' km';
  el('learnedEfficiency').textContent=m.efficiency===null?'—':fmt(m.efficiency);el('sampleCount').textContent=String(m.count);
  el('modelStatus').textContent=m.count?(m.pct>=50?'Learned from ':'Blended with baseline: ')+fmt(m.km)+' km across '+fmt(m.pct)+' percentage points of recorded battery use. Estimates vary with conditions.':'Using the configured baseline until you record battery use.';
  el('headline').textContent=b?(stale?'Last recorded battery — refresh reading':'Based on your recorded battery'):'Enter your dashboard battery %';
- el('explanation').textContent=b?'Manual reading from '+b.date+(b.time?' at '+new Date(b.time).toLocaleTimeString('en-JM',{timeZone:'America/Jamaica',hour:'numeric',minute:'2-digit'}):'')+'. '+(stale?'Displayed range may be outdated.':'Range is an estimate, not live vehicle telemetry.'):'No live vehicle connection. Enter SOC to estimate available distance.';
+ el('explanation').textContent=b?'Confirmed on '+b.date+(b.time?' at '+new Date(b.time).toLocaleTimeString('en-JM',{timeZone:'America/Jamaica',hour:'numeric',minute:'2-digit'}):' (time unavailable)')+'. '+(stale?'Displayed range may be outdated.':'Range is an estimate, not live vehicle telemetry.'):'No live vehicle connection. Enter SOC to estimate available distance.';
  forecast();
 }
 function afterLog(b,date){return b&&date>=b.date?{...b,stale:true}:b;}
-function newBattery(percent,date=dateKey()){return {percent,date,time:Date.now(),stale:false};}
+function newBattery(percent,date=dateKey()){return {percent,date,source:'confirmed',time:Date.now(),stale:false};}
 const number = (name, label, options = {}) => `<label>${label}<input name="${name}" type="number" inputmode="decimal" min="${options.min ?? 0}" max="${options.max ?? 10000}" step="any" value="${options.value ?? ''}" ${options.optional ? '' : 'required'}></label>`;
 const dateField = (name,label,value=dateKey()) => `<label>${label}<input type="date" name="${name}" value="${value}" required></label>`;
 function commit(next, message) {
@@ -144,14 +145,14 @@ el('observe').onclick=()=>open('Record battery use',
  if(data.has('current')&&date!==dateKey())throw Error('A current reading must be dated today.');
  if(!data.has('confirm'))throw Error('Confirm no charging and no overlap.');
  const id=Date.now()+'-'+Math.random().toString(36).slice(2);
- commit({...state,observations:[...state.observations,{id,start,end,km,date}],battery:data.has('current')?newBattery(end,date):afterLog(state.battery,date)},'Range observation saved.');
+ commit({...state,observations:[...state.observations,{id,start,end,km,date,time:Date.now()}],battery:data.has('current')?newBattery(end,date):afterLog(state.battery,date)},'Range observation saved.');
  });
 el('observationHistory').onclick=()=>{
  const rows=[...state.observations].reverse();
  open('Range observations',rows.length?'<div class="list" id="calibrationRows"></div>':'<p>Record an interval of battery use to begin learning.</p>',null);
  for(const x of rows){
  const row=document.createElement('div');row.className='row calibration-row';
- const label=document.createElement('span');label.textContent=x.date+' · '+fmt(x.km)+' km · '+x.start+'% to '+x.end+'%';
+ const label=document.createElement('span');label.textContent='Confirmed · '+x.date+' · '+(x.time?new Date(x.time).toLocaleTimeString('en-JM',{timeZone:'America/Jamaica'}):'time unavailable')+' · '+fmt(x.km)+' km · '+x.start+'% to '+x.end+'%';
  const del=document.createElement('button');del.type='button';del.textContent='Delete';del.onclick=()=>{if(confirm('Delete this observation?'))commit({...state,observations:state.observations.filter(y=>y.id!==x.id)},'Observation deleted.');};
  row.append(label,del);el('calibrationRows').append(row);
  }
@@ -266,5 +267,90 @@ el('history').onclick = () => {
         el('historyRows').append(row);
     }
 };
+function backupJSON(data) {
+    return JSON.stringify({format:'aion-v-tracker',version:1,savedAt:new Date().toISOString(),data});
+}
+
+function parseBackup(text) {
+    let file;
+    try { file = JSON.parse(text); }
+    catch { throw Error('Invalid JSON. Choose an intact backup.'); }
+    const check = ok => { if (!ok) throw Error('Incomplete or invalid Aion V backup. Nothing changed.'); };
+    const obj = x => x && typeof x === 'object' && !Array.isArray(x);
+    const num = (x,max=Number.MAX_SAFE_INTEGER) => Number.isFinite(x) && x>=0 && x<=max;
+    const day = x => typeof x==='string' && /^\d{4}-\d{2}-\d{2}$/.test(x)
+        && Number.isFinite(Date.parse(x)) && new Date(x).toISOString().slice(0,10)===x;
+    check(obj(file));
+    const legacy = !('format' in file) && !('version' in file);
+    if (!legacy && (file.format!=='aion-v-tracker' || file.version!==1))
+        throw Error('Unsupported backup format or version.');
+    const d = legacy ? file : file.data;
+    check(obj(d) && obj(d.settings) && Array.isArray(d.drives) && Array.isArray(d.charges));
+    if (legacy && !('observations' in d)) d.observations=[];
+    if (legacy && !('battery' in d)) d.battery=null;
+    check(Array.isArray(d.observations));
+    if ('importFrom' in d) check(day(d.importFrom));
+    for (const k of Object.keys(defaults)) {
+        if (legacy && !(k in d.settings)) continue;
+        const v=d.settings[k];
+        check((v===null && defaults[k]===null) || num(v));
+    }
+    d.settings={...defaults,...d.settings};
+    check(d.settings.capacity>=1 && d.settings.efficiency>=1 && d.settings.reserve<=100);
+    const b=d.battery;
+    if (b!==null) {
+        check(obj(b) && day(b.date) && num(b.percent,100));
+        if ('time' in b) check(num(b.time,8640000000000000));
+        if ('stale' in b) check(typeof b.stale==='boolean');
+        check(!b.estimated && (!('source' in b) || b.source==='confirmed'));
+    }
+    const trips=new Set();
+    for (const x of d.drives) {
+        check(obj(x) && day(x.date) && num(x.km));
+        if ('id' in x) {
+            check(typeof x.id==='string' && x.id.length && !trips.has(x.id));
+            trips.add(x.id);
+        }
+        if ('minutes' in x) check(num(x.minutes));
+        if ('start' in x) check(num(x.start));
+    }
+    for (const x of d.charges) {
+        check(obj(x) && day(x.date) && ['Home','Public'].includes(x.place));
+        for (const k of ['hours','energy','cost']) check(x[k]===null || num(x[k]));
+        check(typeof x.estimated==='boolean');
+    }
+    const observations=new Set();
+    for (const x of d.observations) {
+        check(obj(x) && day(x.date) && num(x.km) && num(x.start,100) && num(x.end,100) && x.start-x.end>=5);
+        check(typeof x.id==='string' && x.id.length && !observations.has(x.id));
+        check(!x.estimated && (!('source' in x) || x.source==='confirmed'));
+        observations.add(x.id);
+    }
+    return d;
+}
+
+function totals(d) {
+    return d.drives.length+' trips, '+d.charges.length+' charges, '+d.observations.length+' range observations';
+}
+el('exportData').onclick = () => {
+    open('Export all data','<p>'+totals(state)+', battery reading and settings.</p><p>This JSON file is unencrypted. Save it in a private folder on your phone.</p>',()=>{
+        TrackerFiles.save(backupJSON(state));
+        el('dialog').close();
+    },'Choose where to save');
+};
+el('restoreData').onclick = () => open('Restore data',
+    '<label>Backup JSON<input type="file" name="backup" accept=".json,application/json"></label>'+
+    '<details><summary>Transfer from Planner 2.0</summary><label>Paste original data<textarea name="legacy" rows="4" style="width:100%"></textarea></label></details>',
+    async form => {
+        const file=form.get('backup'), raw=form.get('legacy').trim();
+        if (Boolean(file?.size)===Boolean(raw)) throw Error('Choose one backup file or paste your original data.');
+        if (file?.size>24*1024*1024) throw Error('File exceeds 24 MB. Choose a Tracker backup.');
+        const next=parseBackup(raw || await file.text());
+        open('Replace Tracker data?',
+            '<p>On this phone · '+totals(state)+'</p><p>Incoming · '+totals(next)+'</p>'+
+            '<p>This replaces all Tracker history, settings and battery data. Export your current data first if you want to keep it. Planner is unaffected.</p>'+
+            '<label><input type="checkbox" required> Replace all Tracker data</label>',
+            ()=>commit(next,'Backup restored.'),'Restore backup');
+    },'Review backup');
 render();
 </script></html>
