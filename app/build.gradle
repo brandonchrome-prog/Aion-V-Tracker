@@ -4,13 +4,19 @@ android {
     compileSdk 35
     defaultConfig {
         applicationId 'com.aionv.tracker'
-        if (project.hasProperty('stageOnePreview')) {
-            applicationIdSuffix '.preview1'
+        if (project.hasProperty('stageTwoPreview')) {
+            applicationIdSuffix '.preview2'
             versionNameSuffix '-preview'
         }
         minSdk 27
         targetSdk 34
-        versionCode 3
-        versionName '2.1'
+        versionCode 4
+        versionName '2.2'
     }
+}
+
+dependencies {
+    implementation 'androidx.car.app:app-projected:1.4.0'
+    implementation 'androidx.lifecycle:lifecycle-common-java8:2.7.0'
+    testImplementation 'junit:junit:4.13.2'
 }

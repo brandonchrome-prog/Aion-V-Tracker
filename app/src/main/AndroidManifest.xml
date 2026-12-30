@@ -1,5 +1,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="Aion V Tracker" android:theme="@style/PlannerTheme" android:icon="@drawable/ic_planner" android:allowBackup="false">
+    <uses-permission android:name="com.google.android.gms.permission.CAR_FUEL" />
+    <uses-permission android:name="com.google.android.gms.permission.CAR_MILEAGE" />
+    <uses-permission android:name="com.google.android.gms.permission.CAR_SPEED" />
+    <application android:label="Aion V Tracker 2.2" android:theme="@style/PlannerTheme" android:icon="@drawable/ic_planner" android:allowBackup="false">
+        <meta-data android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+        <meta-data android:name="androidx.car.app.minCarApiLevel" android:value="3" />
+        <service android:name="com.aionv.planner.ProbeService" android:exported="true"
+            android:label="Aion V Tracker 2.2">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.POI" />
+            </intent-filter>
+        </service>
+        <activity android:name="com.aionv.planner.ProbeActivity" android:exported="false" />
         <activity android:name="com.aionv.planner.MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

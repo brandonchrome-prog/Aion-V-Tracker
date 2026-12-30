@@ -32,6 +32,11 @@ public final class MainActivity extends Activity {
                 return true;
             }
         });
+        view.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void open() {
+                runOnUiThread(() -> startActivity(new Intent(MainActivity.this, ProbeActivity.class)));
+            }
+        }, "CarProbe");
         view.addJavascriptInterface(new BackupWriter(), "TrackerFiles");
         view.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> callback, FileChooserParams params) {
