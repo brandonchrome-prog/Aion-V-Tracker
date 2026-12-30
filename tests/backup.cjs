@@ -3,7 +3,7 @@ const html = require('node:fs').readFileSync('app/src/main/assets/index.html','u
 const script = html.split('<script>')[1].split('</script>')[0];
 const elements = new Map();
 function box(id) {
-    if (!elements.has(id)) elements.set(id,{style:{},setAttribute(){},close(){},showModal(){}});
+    if (!elements.has(id)) elements.set(id,{style:{},addEventListener(){},setAttribute(){},close(){},showModal(){}});
     return elements.get(id);
 }
 let saved=null;
