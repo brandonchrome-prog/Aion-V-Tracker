@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="Aion V Planner" android:theme="@style/PlannerTheme" android:icon="@drawable/ic_planner" android:allowBackup="false">
-        <activity android:name=".MainActivity" android:exported="true">
+    <application android:label="Aion V Tracker" android:theme="@style/PlannerTheme" android:icon="@drawable/ic_planner" android:allowBackup="false">
+        <activity android:name="com.aionv.planner.MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

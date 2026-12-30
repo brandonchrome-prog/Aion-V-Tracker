@@ -3,10 +3,14 @@ android {
     namespace 'com.aionv.planner'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.aionv.planner'
+        applicationId 'com.aionv.tracker'
+        if (project.hasProperty('stageOnePreview')) {
+            applicationIdSuffix '.preview1'
+            versionNameSuffix '-preview'
+        }
         minSdk 27
         targetSdk 34
-        versionCode 2
-        versionName '2.0'
+        versionCode 3
+        versionName '2.1'
     }
 }
