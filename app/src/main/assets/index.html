@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Aion V Planner</title>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Aion V Intelligence</title>
 <style>
 :root{color-scheme:light;font:17px system-ui;color:#17352a;background:#f6f5ee}*{box-sizing:border-box}body{margin:0}main{max-width:530px;margin:auto;padding:28px 20px 48px}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;font-weight:750}h1{font-size:2rem;line-height:1.1;margin:0 0 12px}h2{font-size:1.35rem}p{line-height:1.5}small,.muted{color:#4c655a}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:14px;background:#e2ece4;color:#17352a;padding:13px;min-height:48px;font-weight:650}button.primary{background:#19583e;color:white}button.wide{width:100%;margin-top:9px;text-align:left}section,.card{background:white;border-radius:22px;padding:20px;margin:13px 0}.hero{background:#dceee1}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}.metrics strong{display:block;font-size:1.45rem}.actions{display:flex;gap:10px;flex-wrap:wrap}.actions>*{flex:1}dialog{width:min(94%,510px);max-height:92dvh;overflow:auto;border:0;border-radius:22px;padding:22px;color:inherit}dialog::backdrop{background:#172c24aa}label{display:block;margin:13px 0}input,select{display:block;width:100%;padding:10px;border:1px solid #8ba499;border-radius:10px;margin-top:5px;background:white;color:inherit}input[type=checkbox]{width:22px;display:inline-block;margin-right:8px}summary{cursor:pointer;padding:8px 0}.row{border-bottom:1px solid #dce6de;padding:9px 0}.list{max-height:36dvh;overflow:auto}.notice{min-height:1.4em}.error{color:#922e26}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #08745f;outline-offset:2px}
 
@@ -22,11 +22,15 @@ dialog[open]{animation:appear .2s ease-out}
 @keyframes appear{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @media(max-width:600px){dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:24px 24px 0 0;padding-bottom:28px}}
 @media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
-</style>
-<main><header><span>Aion V Planner</span><button id="settings">Settings</button></header>
-<section class="hero"><div id="reading" class="battery-reading" hidden></div><h1 id="headline"></h1><p id="explanation"></p><button class="primary" id="battery">Update battery %</button></section>
+
+.range-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.range-top .battery-reading{font-size:1.8rem;margin:0}.range-caption{font-size:.82rem;color:#d7eee0}.range-main{font-size:3rem;font-weight:760;letter-spacing:-.06em;margin:6px 0;line-height:1;font-variant-numeric:tabular-nums}.range-bar{height:12px;background:#ffffff30;border-radius:20px;overflow:hidden;margin:18px 0 12px}.range-bar div{height:100%;background:#b7f593;border-radius:20px}.range-metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.range-metrics>div{border:1px solid #ffffff35;padding:10px;border-radius:12px}.range-metrics strong{display:block;font-size:1.3rem}.range-metrics small{color:#d7eee0}.legacy-tools{background:white;border-radius:18px;padding:14px;margin-top:18px}.legacy-tools summary{font-weight:650}.calibration-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.calibration-row button{min-height:40px;font-size:.8rem}</style>
+
+<main><header><span>Aion V Intelligence</span><button id="settings">Settings</button></header>
+<section class="hero"><div class="range-top"><span class="range-caption">Estimated range</span><div id="reading" class="battery-reading" hidden></div></div><div id="rangeValue" class="range-main">— km</div><div class="range-bar" role="progressbar" aria-label="Last recorded battery percentage" aria-valuemin="0" aria-valuemax="100" id="socBar"><div id="barFill"></div></div><div class="range-metrics"><div><strong id="reserveRange">— km</strong><small id="reserveLabel">To reserve</small></div><div><strong id="fullRange">— km</strong><small>Full-charge equivalent</small></div></div><h1 id="headline"></h1><p id="explanation"></p><button class="primary" id="battery">Update battery %</button></section>
+<section><h2>Learn your range</h2><div class="metrics"><div><strong id="learnedEfficiency">—</strong><small>Effective kWh / 100 km*</small></div><div><strong id="sampleCount">0</strong><small>Recent observations</small></div></div><p class="muted" id="modelStatus"></p><button class="wide primary" id="observe">Record battery use</button><button class="wide" id="observationHistory">Range observations</button><small>*Based on configured battery capacity; includes parked use if recorded.</small></section>
+<section><h2>Plan a drive</h2><label>Planned distance (km)<input id="plannedDistance" type="number" inputmode="decimal" min="0" max="2000" value="50"></label><p id="forecast" role="status"></p></section>
 <section><h2>This week</h2><div class="metrics"><div><strong id="km"></strong><small>Distance logged</small></div><div><strong id="added"></strong><small>Energy added</small></div></div><p class="muted" id="weekDetail"></p></section>
-<button class="wide primary" id="charge">Log a charge</button><button class="wide" id="drive">Log a drive</button><button class="wide" id="import">Import trips from Google Maps</button><button class="wide" id="plan">Compare charging options</button><button class="wide" id="history">View history</button>
+<button class="wide" id="charge">Log a charge</button><button class="wide" id="drive">Log a drive</button><button class="wide" id="import">Import trips from Google Maps</button><button class="wide" id="history">View trip and charge history</button><details class="legacy-tools"><summary>Legacy · Charging planner</summary><p class="muted">Home charging, public charging and solar comparisons from the original planner.</p><button class="wide" id="plan">Compare charging options</button></details>
 <p id="notice" class="notice" role="status"></p></main>
 <dialog id="dialog"><form id="form"><h2 id="title"></h2><div id="fields"></div><p id="error" class="error" role="alert"></p><div class="actions"><button type="button" id="close">Close</button><button class="primary" id="save">Save</button></div></form></dialog>
 <script>
@@ -39,10 +43,44 @@ function dateKey(date = new Date()) {
 }
 const fmt = x => Number(x.toFixed(1)).toLocaleString();
 const key = 'aion-v-planner-v1';
-const defaults = {daily:27, efficiency:18, capacity:75, reserve:20, homePower:1, homeHours:9, homeRate:null, publicEnergy:25, publicRate:null, solar:0};
+const defaults = {daily:50, efficiency:15, capacity:75, reserve:20, homePower:1, homeHours:9, homeRate:null, publicEnergy:25, publicRate:null, solar:0};
 let state;
 try { state = JSON.parse(localStorage.getItem(key)) || {}; } catch { state = {}; }
-state = {drives:[], charges:[], battery:null, ...state, settings:{...defaults,...state.settings}};
+
+state = {drives:[], charges:[], battery:null, observations:[], ...state, settings:{...defaults,...state.settings}};
+if (!Array.isArray(state.observations)) state.observations=[];
+function rangeModel(samples,settings){
+ const valid=samples.filter(x=>Number.isFinite(x.km)&&x.km>=0&&Number.isFinite(x.start)&&Number.isFinite(x.end)&&x.start<=100&&x.end>=0&&x.start-x.end>=5).map((x,i)=>({...x,i})).sort((a,b)=>b.date.localeCompare(a.date)||b.i-a.i).slice(0,12);
+ const pct=valid.reduce((sum,x)=>sum+x.start-x.end,0),km=valid.reduce((sum,x)=>sum+x.km,0);
+ const baseline=100*settings.capacity/settings.efficiency,prior=Math.max(0,50-pct);
+ const full=pct?100*(km+baseline*prior/100)/(pct+prior):baseline;
+ return {full,pct,km,count:valid.length,efficiency:full>0?100*settings.capacity/full:null};
+}
+function currentModel(){return rangeModel(state.observations,state.settings);}
+function batteryStale(){const b=state.battery;return !b||b.date!==dateKey()||Boolean(b.stale)||state.drives.some(x=>x.date>b.date)||state.charges.some(x=>x.date>b.date);}
+function forecast(){
+ const b=state.battery,m=currentModel(),d=Number(el('plannedDistance').value);
+ if(!b||batteryStale()){el('forecast').textContent='Update your battery reading for a current trip forecast.';return;}
+ if(el('plannedDistance').value===''||!Number.isFinite(d)||d<0||d>2000||m.full<=0){el('forecast').textContent='Enter a valid planned distance; a positive range estimate is required.';return;}
+ const end=b.percent-100*d/m.full;
+ el('forecast').textContent='Estimated arrival battery: '+fmt(Math.max(0,end))+'%. '+(end<0?'Estimated distance exceeds available range.':end<state.settings.reserve?'Below preferred reserve.':'Within preferred reserve.');
+}
+el('plannedDistance').addEventListener('input',forecast);
+function renderRange(){
+ const m=currentModel(),b=state.battery,stale=batteryStale();
+ el('reading').hidden=!b;el('reading').textContent=b?fmt(b.percent)+'%':'';
+ el('barFill').style.width=b?b.percent+'%':'0%';el('socBar').setAttribute('aria-valuenow',String(b?.percent??0));
+ el('rangeValue').textContent=b?Math.round(m.full*b.percent/100)+' km':'— km';
+ el('reserveRange').textContent=b?Math.round(m.full*Math.max(0,b.percent-state.settings.reserve)/100)+' km':'— km';
+ el('reserveLabel').textContent='To '+state.settings.reserve+'% reserve';el('fullRange').textContent=Math.round(m.full)+' km';
+ el('learnedEfficiency').textContent=m.efficiency===null?'—':fmt(m.efficiency);el('sampleCount').textContent=String(m.count);
+ el('modelStatus').textContent=m.count?(m.pct>=50?'Learned from ':'Blended with baseline: ')+fmt(m.km)+' km across '+fmt(m.pct)+' percentage points of recorded battery use. Estimates vary with conditions.':'Using the configured baseline until you record battery use.';
+ el('headline').textContent=b?(stale?'Last recorded battery — refresh reading':'Based on your recorded battery'):'Enter your dashboard battery %';
+ el('explanation').textContent=b?'Manual reading from '+b.date+(b.time?' at '+new Date(b.time).toLocaleTimeString('en-JM',{timeZone:'America/Jamaica',hour:'numeric',minute:'2-digit'}):'')+'. '+(stale?'Displayed range may be outdated.':'Range is an estimate, not live vehicle telemetry.'):'No live vehicle connection. Enter SOC to estimate available distance.';
+ forecast();
+}
+function afterLog(b,date){return b&&date>=b.date?{...b,stale:true}:b;}
+function newBattery(percent,date=dateKey()){return {percent,date,time:Date.now(),stale:false};}
 const number = (name, label, options = {}) => `<label>${label}<input name="${name}" type="number" inputmode="decimal" min="${options.min ?? 0}" max="${options.max ?? 10000}" step="any" value="${options.value ?? ''}" ${options.optional ? '' : 'required'}></label>`;
 const dateField = (name,label,value=dateKey()) => `<label>${label}<input type="date" name="${name}" value="${value}" required></label>`;
 function commit(next, message) {
@@ -70,20 +108,7 @@ function render() {
     el('weekDetail').textContent = `Estimated driving use ${fmt(km * state.settings.efficiency / 100)} kWh` +
         (costs.length ? ` · J$ ${fmt(costs.reduce((sum,item) => sum + item.cost,0))} logged` : '') +
         (incomplete ? ' · Some charge details are missing' : '');
-    el('reading').hidden = !state.battery;
-    el('reading').textContent = state.battery ? fmt(state.battery.percent) + '%' : '';
-    if (!state.battery) {
-        el('headline').textContent = 'Do I need to charge?';
-        el('explanation').textContent = 'Enter the battery percentage shown on your dashboard to check your next commute.';
-        return;
-    }
-    const elapsed = state.drives.some(item => item.date > state.battery.date) || state.charges.some(item => item.date > state.battery.date);
-    const {daily, efficiency, capacity, reserve} = state.settings;
-    const remaining = state.battery.percent - daily * efficiency / capacity;
-    const sameDay = state.battery.date === today && !elapsed;
-    el('headline').textContent = sameDay ? (remaining < reserve ? 'Plan a charge before your next drive' : 'You likely have enough for your next drive') : 'Check your current battery';
-    el('explanation').textContent = `Last updated on ${state.battery.date}. ` +
-        (sameDay ? `A ${fmt(daily)} km drive leaves an estimated ${fmt(Math.max(0, remaining))}% with a ${reserve}% reserve target.` : 'Update it to check your next commute.');
+    renderRange();
 }
 function open(title, content, onSave, button = 'Save') {
     if (el('dialog').open) el('dialog').close();
@@ -106,10 +131,34 @@ function open(title, content, onSave, button = 'Save') {
 const get = (data, name) => data.get(name) === '' ? null : Number(data.get(name));
 el('close').onclick = () => el('dialog').close();
 el('battery').onclick = () => open('What does your dashboard show?', number('percent','Battery percentage',{max:100,value:state.battery?.percent}), data =>
-    commit({...state,battery:{percent:get(data,'percent'),date:dateKey()}},'Battery updated.'));
+    commit({...state,battery:newBattery(get(data,'percent'))},'Battery updated.'));
+
+el('observe').onclick=()=>open('Record battery use',
+ '<p>Choose a non-overlapping period with no charging. Use distance from the trip meter or confirmed trips. Include parked use if it occurred.</p>'+
+ number('start','Starting battery %',{max:100})+number('end','Ending battery %',{max:100,value:state.battery?.percent})+number('km','Distance in the period (km)',{max:2000})+dateField('date','Period end date')+
+ '<label><input type="checkbox" name="current"> Ending percentage is my current dashboard reading</label><label><input type="checkbox" name="confirm" required> No charging occurred and this interval does not overlap a saved observation.</label><p class="muted">Use at least 5 percentage points of battery depletion to reduce rounding error. This records calibration only, not another trip.</p>',
+ data=>{
+ const start=get(data,'start'),end=get(data,'end'),km=get(data,'km'),date=data.get('date');
+ if(![start,end,km].every(Number.isFinite)||start>100||end<0||start-end<5||km<0)throw Error('Record at least 5% battery depletion and a valid distance.');
+ if(date>dateKey())throw Error('Choose today or an earlier date.');
+ if(data.has('current')&&date!==dateKey())throw Error('A current reading must be dated today.');
+ if(!data.has('confirm'))throw Error('Confirm no charging and no overlap.');
+ const id=Date.now()+'-'+Math.random().toString(36).slice(2);
+ commit({...state,observations:[...state.observations,{id,start,end,km,date}],battery:data.has('current')?newBattery(end,date):afterLog(state.battery,date)},'Range observation saved.');
+ });
+el('observationHistory').onclick=()=>{
+ const rows=[...state.observations].reverse();
+ open('Range observations',rows.length?'<div class="list" id="calibrationRows"></div>':'<p>Record an interval of battery use to begin learning.</p>',null);
+ for(const x of rows){
+ const row=document.createElement('div');row.className='row calibration-row';
+ const label=document.createElement('span');label.textContent=x.date+' · '+fmt(x.km)+' km · '+x.start+'% to '+x.end+'%';
+ const del=document.createElement('button');del.type='button';del.textContent='Delete';del.onclick=()=>{if(confirm('Delete this observation?'))commit({...state,observations:state.observations.filter(y=>y.id!==x.id)},'Observation deleted.');};
+ row.append(label,del);el('calibrationRows').append(row);
+ }
+};
 el('drive').onclick = () => open('How far did you drive?', number('km','Distance in kilometres',{min:0.1}) +
     `<details><summary>Date and driving conditions</summary>${dateField('date','Trip date')}<label>Route<select name="route"><option>Usual</option><option>Hilly</option><option>Highway</option><option>Stop-and-go</option></select></label><label>Weather<select name="weather"><option>Not recorded</option><option>Dry</option><option>Rain</option><option>Very hot</option></select></label><label><input type="checkbox" name="family"> Family on board</label></details>`,
-    data => commit({...state,drives:[...state.drives,{km:get(data,'km'),date:data.get('date'),route:data.get('route'),weather:data.get('weather'),family:data.has('family')}]},'Drive saved.'));
+    data => commit({...state,battery:afterLog(state.battery,data.get('date')),drives:[...state.drives,{km:get(data,'km'),date:data.get('date'),route:data.get('route'),weather:data.get('weather'),family:data.has('family')}]},'Drive saved.'));
 function chargeDetails(place) {
     open(`Log a ${place === 'Home' ? 'home' : 'public'} charge`,
         (place === 'Home' ? number('hours','Hours plugged in',{min:0.01,max:168}) : number('energy','Energy from charger receipt (kWh)',{optional:true,max:250})) +
@@ -122,7 +171,7 @@ function chargeDetails(place) {
             const billable = wallEnergy ?? energy;
             const cost = get(data,'cost') ?? (rate === null || billable === null ? null : rate * billable);
             if (hours === null && energy === null && cost === null && percent === null) throw Error('Enter one detail from your charge to save it.');
-            commit({...state,battery:date === dateKey() && percent !== null ? {percent,date} : state.battery,charges:[...state.charges,{date,place,hours,energy,cost,estimated:place === 'Home'}]},'Charge saved.');
+            commit({...state,battery:date === dateKey() && percent !== null ? newBattery(percent,date) : afterLog(state.battery,date),charges:[...state.charges,{date,place,hours,energy,cost,estimated:place === 'Home'}]},'Charge saved.');
         });
 }
 el('charge').onclick = () => {
@@ -160,7 +209,7 @@ function reviewTrips(trips, from, through) {
         const checked = new Set(data.getAll('trip'));
         const confirmed = candidates.filter(item => checked.has(item.id));
         if (!confirmed.length) throw Error('Select at least one trip.');
-        commit({...state,importFrom:from,drives:[...state.drives,...confirmed]},`Saved ${confirmed.length} trips.`);
+        commit({...state,battery:confirmed.reduce((b,x)=>afterLog(b,x.date),state.battery),importFrom:from,drives:[...state.drives,...confirmed]},`Saved ${confirmed.length} trips.`);
     } : null, 'Save selected trips');
 }
 el('import').onclick = () => open('Choose your Timeline file',
@@ -182,7 +231,7 @@ el('settings').onclick = () => {
     const s = state.settings;
     open('Your driving and charging', number('daily','Typical commute (km per day)',{value:s.daily,min:1,max:1000}) +
         `<details><summary>Charging and battery settings</summary>${number('capacity','Battery capacity (kWh)',{value:s.capacity,min:1,max:250})}
-        ${number('efficiency','Estimated driving use (kWh per 100 km)',{value:s.efficiency,min:1,max:100})}
+        ${number('efficiency','Baseline driving use (kWh per 100 km)',{value:s.efficiency,min:1,max:100})}
         ${number('reserve','Preferred battery reserve (%)',{value:s.reserve,max:100})}
         ${number('homePower','Home charging power (kW)',{value:s.homePower,max:40})}
         ${number('homeHours','Home charging hours per week',{value:s.homeHours,max:168})}
